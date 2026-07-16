@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Поэтический Комбайн</title>
+<style>
+body{background:#1a1a2e;color:#e0e0e0;font-family:Georgia,serif;margin:0;padding:20px}
+h1{color:#f39c12;font-size:28px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tab{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#bdc3c7;padding:10px 20px;border-radius:20px;cursor:pointer;font-size:14px}
+.tab.active{background:#e74c3c;color:#fff}
+.container{display:flex;gap:20px;max-width:1000px;margin:0 auto}
+.left{flex:2}
+.right{flex:1;background:rgba(255,255,255,0.03);border-radius:12px;padding:20px;border:1px solid rgba(255,255,255,0.08)}
+.input{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:12px;border-radius:8px;font-size:16px;width:250px;margin-right:10px;font-family:inherit}
+.btn{background:#e74c3c;color:#fff;border:none;padding:12px 24px;border-radius:8px;cursor:pointer;font-size:16px}
+.hidden{display:none}
+.rhyme{background:rgba(231,76,60,0.15);padding:10px 16px;border-radius:8px;cursor:pointer;display:inline-block;margin:5px}
+.synonym{background:rgba(52,152,219,0.15);padding:10px 16px;border-radius:8px;cursor:pointer;display:inline-block;margin:5px}
+.term{background:rgba(46,204,113,0.1);border-left:3px solid #2ecc71;padding:12px 16px;border-radius:0 8px 8px 0;margin:5px 0;cursor:pointer}
+.draft-item{background:rgba(255,255,255,0.05);padding:8px 12px;border-radius:6px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between}
+.delete-btn{color:#e74c3c;cursor:pointer}
+.empty{color:#555;font-size:13px;text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<h1>Поэтический Комбайн</h1>
+<div class="tabs">
+<div class="tab active" onclick="showTab('rhyme',this)">Рифмы</div>
+<div class="tab" onclick="showTab('synonym',this)">Синонимы</div>
+<div class="tab" onclick="showTab('terms',this)">Термины</div>
+</div>
+<div class="container">
+<div class="left">
+<div id="panel-rhyme">
+<p>Введите слово для рифмы:</p>
+<input type="text" id="word-rhyme" class="input" placeholder="например: ночь">
+<button class="btn" onclick="findRhyme()">Найти рифму</button>
+<div id="results-rhyme"></div>
+</div>
+<div id="panel-synonym" class="hidden">
+<p>Слово для замены:</p>
+<input type="text" id="word-syn" class="input" placeholder="например: говорить">
+<button class="btn" onclick="findSynonym()">Найти синоним</button>
+<div id="results-synonym"></div>
+</div>
+<div id="panel-terms" class="hidden">
+<p>Тема:</p>
+<select id="term-theme" class="input" onchange="findTerms()">
+<option value="space">Космос</option>
+<option value="sea">Море</option>
+</select>
+<button class="btn" onclick="findTerms()">Показать</button>
+<div id="results-terms"></div>
+</div>
+</div>
+<div class="right">
+<h3 style="color:#95a5a6;margin:0 0 14px;font-size:16px">Сырьё</h3>
+<div id="draft"></div>
+</div>
+</div>
+<script>
+var draft=[];
+function showTab(tab,el){
+document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+el.classList.add('active');
+document.querySelectorAll('[id^="panel-"]').forEach(p=>p.classList.add('hidden'));
+document.getElementById('panel-'+tab).classList.remove('hidden')
+}
+function addToDraft(w){draft.push(w);renderDraft()}
+function removeFromDraft(i){draft.splice(i,1);renderDraft()}
+function renderDraft(){
+var d=document.getElementById("draft");
+if(draft.length===0){d.innerHTML="<div class='empty'>Сырьё пустое</div>";return}
+d.innerHTML=draft.map((w,i)=>"<div class='draft-item' onclick='navigator.clipboard.writeText(\""+w+"\");alert(\"Скопировано: "+w+"\")'><span>"+w+"</span><span class='delete-btn' onclick='event.stopPropagation();removeFromDraft("+i+")'>×</span></div>").join("")
+}
+var rhymes={"ночь":["мочь","почь","дочь","прочь"],"день":["тень","лень","пень","сень"],"мир":["пир","сыр","дыр","тир"],"любовь":["кровь","совь","новь","ровь"],"весна":["страна","луна","тишина","война"]};
+function findRhyme(){
+var w=document.getElementById("word-rhyme").value.toLowerCase().trim();
+var d=document.getElementById("results-rhyme");
+if(!w){d.innerHTML="<p style='color:#e74c3c'>Введите слово</p>";return}
+var f=rhymes[w];
+if(!f){d.innerHTML="<p style='color:#7f8c8d'>Нет в базе</p>";return}
+d.innerHTML=f.map(r=>"<div class='rhyme' onclick='addToDraft(\""+r+"\")'>"+r+"</div>").join("")
+}
+var synonyms={"говорить":[{"t":"высокий","w":"глаголет"},{"t":"нейтральный","w":"изрекает"},{"t":"простой","w":"болтает"}],"идти":[{"t":"высокий","w":"ступать"},{"t":"нейтральный","w":"шагать"},{"t":"простой","w":"тащиться"}]};
+function findSynonym(){
+var w=document.getElementById("word-syn").value.toLowerCase().trim();
+var d=document.getElementById("results-synonym");
+if(!w){d.innerHTML="<p style='color:#e74c3c'>Введите слово</p>";return}
+var f=synonyms[w];
+if(!f){d.innerHTML="<p style='color:#7f8c8d'>Нет в базе</p>";return}
+d.innerHTML=f.map(s=>"<div class='synonym' onclick='addToDraft(\""+s.w+"\")'><div style='font-size:10px;color:#3498db'>"+s.t+"</div><div>"+s.w+"</div></div>").join("")
+}
+var terms={"space":[{"w":"астральный","d":"звёздный"},{"w":"небосвод","d":"видимая часть неба"},{"w":"зенит","d":"высшая точка"}],"sea":[{"w":"пучина","d":"глубокое морское место"},{"w":"прибой","d":"волны о берег"},{"w":"штиль","d":"отсутствие ветра"}]};
+function findTerms(){
+var t=document.getElementById("term-theme").value;
+var d=document.getElementById("results-terms");
+var f=terms[t]||[];
+d.innerHTML=f.map(x=>"<div class='term' onclick='addToDraft(\""+x.w+"\")'><div style='color:#2ecc71;font-weight:600'>"+x.w+"</div><div style='color:#95a5a6;font-size:12px'>"+x.d+"</div></div>").join("")
+}
+renderDraft();
+</script>
+</body>
+</html>
